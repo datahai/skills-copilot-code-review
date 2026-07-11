@@ -672,3 +672,26 @@ footer {
   padding: 15px;
   font-weight: bold;
 }
+
+/* Activities toolbar */
+.activities-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+#export-csv-button {
+  background-color: var(--secondary);
+  color: var(--secondary-text);
+  border: none;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#export-csv-button:hover {
+  background-color: var(--secondary-dark);
+}

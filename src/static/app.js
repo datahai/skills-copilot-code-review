@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const categoryFilters = document.querySelectorAll(".category-filter");
   const dayFilters = document.querySelectorAll(".day-filter");
   const timeFilters = document.querySelectorAll(".time-filter");
+  const exportCsvButton = document.getElementById("export-csv-button");
 
   // Authentication elements
   const loginButton = document.getElementById("login-button");
@@ -409,13 +410,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Function to display filtered activities
-  function displayFilteredActivities() {
-    // Clear the activities list
-    activitiesList.innerHTML = "";
-
-    // Apply client-side filtering - this handles category filter and search, plus weekend filter
-    let filteredActivities = {};
+  // Returns the subset of allActivities that pass the current filters and search query
+  function getFilteredActivities() {
+    const filtered = {};
 
     Object.entries(allActivities).forEach(([name, details]) => {
       const activityType = getActivityType(name, details.description);
@@ -451,9 +448,19 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Activity passed all filters, add to filtered list
-      filteredActivities[name] = details;
+      filtered[name] = details;
     });
+
+    return filtered;
+  }
+
+  // Function to display filtered activities
+  function displayFilteredActivities() {
+    // Clear the activities list
+    activitiesList.innerHTML = "";
+
+    // Apply client-side filtering - this handles category filter and search, plus weekend filter
+    const filteredActivities = getFilteredActivities();
 
     // Check if there are any results
     if (Object.keys(filteredActivities).length === 0) {
@@ -854,6 +861,66 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Error signing up:", error);
     }
   });
+
+  // Wraps a CSV field value in quotes if it contains special characters
+  function escapeCSV(value) {
+    const str = String(value ?? "");
+    if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  // Export currently filtered activities to a CSV file
+  function exportToCSV() {
+    const filteredActivities = getFilteredActivities();
+
+    const headers = [
+      "Activity Name",
+      "Category",
+      "Description",
+      "Schedule",
+      "Max Participants",
+      "Enrolled",
+      "Spots Left",
+      "Participants",
+    ];
+
+    const rows = Object.entries(filteredActivities).map(([name, details]) => {
+      const activityType = getActivityType(name, details.description);
+      const typeInfo = activityTypes[activityType];
+      const enrolled = details.participants.length;
+      const spotsLeft = details.max_participants - enrolled;
+
+      return [
+        name,
+        typeInfo.label,
+        details.description,
+        formatSchedule(details),
+        details.max_participants,
+        enrolled,
+        spotsLeft,
+        details.participants.join("; "),
+      ].map(escapeCSV).join(",");
+    });
+
+    const csvContent = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    // Slice to 'YYYY-MM-DDTHH:MM:SS' (first 19 chars) and replace colons for filename safety
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `activities-${timestamp}.csv`);
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  exportCsvButton.addEventListener("click", exportToCSV);
 
   // Expose filter functions to window for future UI control
   window.activityFilters = {
