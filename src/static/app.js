@@ -410,13 +410,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Function to display filtered activities
-  function displayFilteredActivities() {
-    // Clear the activities list
-    activitiesList.innerHTML = "";
-
-    // Apply client-side filtering - this handles category filter and search, plus weekend filter
-    let filteredActivities = {};
+  // Returns the subset of allActivities that pass the current filters and search query
+  function getFilteredActivities() {
+    const filtered = {};
 
     Object.entries(allActivities).forEach(([name, details]) => {
       const activityType = getActivityType(name, details.description);
@@ -452,9 +448,19 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Activity passed all filters, add to filtered list
-      filteredActivities[name] = details;
+      filtered[name] = details;
     });
+
+    return filtered;
+  }
+
+  // Function to display filtered activities
+  function displayFilteredActivities() {
+    // Clear the activities list
+    activitiesList.innerHTML = "";
+
+    // Apply client-side filtering - this handles category filter and search, plus weekend filter
+    const filteredActivities = getFilteredActivities();
 
     // Check if there are any results
     if (Object.keys(filteredActivities).length === 0) {
@@ -858,41 +864,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Export currently filtered activities to a CSV file
   function exportToCSV() {
-    // Gather the same filtered set shown to the user
-    const filteredActivities = {};
-
-    Object.entries(allActivities).forEach(([name, details]) => {
-      const activityType = getActivityType(name, details.description);
-
-      if (currentFilter !== "all" && activityType !== currentFilter) {
-        return;
-      }
-
-      if (currentTimeRange === "weekend" && details.schedule_details) {
-        const activityDays = details.schedule_details.days;
-        const isWeekendActivity = activityDays.some((day) =>
-          timeRanges.weekend.days.includes(day)
-        );
-        if (!isWeekendActivity) {
-          return;
-        }
-      }
-
-      const searchableContent = [
-        name.toLowerCase(),
-        details.description.toLowerCase(),
-        formatSchedule(details).toLowerCase(),
-      ].join(" ");
-
-      if (
-        searchQuery &&
-        !searchableContent.includes(searchQuery.toLowerCase())
-      ) {
-        return;
-      }
-
-      filteredActivities[name] = details;
-    });
+    const filteredActivities = getFilteredActivities();
 
     const headers = [
       "Activity Name",
@@ -935,9 +907,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
 
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", "activities.csv");
+    link.setAttribute("download", `activities-${timestamp}.csv`);
     link.style.display = "none";
     document.body.appendChild(link);
     link.click();
