@@ -862,6 +862,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Wraps a CSV field value in quotes if it contains special characters
+  function escapeCSV(value) {
+    const str = String(value ?? "");
+    if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
   // Export currently filtered activities to a CSV file
   function exportToCSV() {
     const filteredActivities = getFilteredActivities();
@@ -876,14 +885,6 @@ document.addEventListener("DOMContentLoaded", () => {
       "Spots Left",
       "Participants",
     ];
-
-    const escapeCSV = (value) => {
-      const str = String(value ?? "");
-      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    };
 
     const rows = Object.entries(filteredActivities).map(([name, details]) => {
       const activityType = getActivityType(name, details.description);
@@ -907,6 +908,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
 
+    // Slice to 'YYYY-MM-DDTHH:MM:SS' (first 19 chars) and replace colons for filename safety
     const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
     const link = document.createElement("a");
     link.setAttribute("href", url);
